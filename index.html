@@ -1,142 +1,119 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nexus 3D Handover</title>
+    <meta name="color-scheme" content="light dark">
+    <title>Shift Handover</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/styles/choices.min.css" />
-    <script src="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/scripts/choices.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/styles/choices.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- Lantai Grid 3D Bergerak -->
-<div class="cyber-grid-wrap">
-    <div class="cyber-grid"></div>
+<!-- Soft colour wallpaper that the glass blurs -->
+<div class="wallpaper" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+    <span class="blob blob-4"></span>
 </div>
 
-<div class="container min-vh-100 d-flex align-items-center justify-content-center position-relative z-1 py-4">
-    
-    <!-- 3D Scene Wrapper -->
-    <div class="scene-3d w-100" style="max-width: 1200px;">
-        
-        <!-- Global Alert -->
-        <div id="alertBox" class="holo-alert d-none z-3 pop-out-high"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-        <!-- Kad Hologram Utama yang menyokong Parallax 3D -->
-        <div class="nexus-card w-100" id="nexusCard" data-tilt data-tilt-max="4" data-tilt-speed="400" data-tilt-perspective="1500">
-            <div class="card-inner w-100">
-
-                <!-- VIEW 1: MATRIX CONFIGURATION -->
-                <div id="configColumn" class="view-panel active-view">
-                    <div class="row g-0 flex-grow-1">
-                        
-                        <!-- Panel Kiri: 3D Branding -->
-                        <div class="col-lg-4 p-5 d-flex flex-column justify-content-center border-end border-cyan-dim position-relative z-1">
-                            <div class="side-panel-3d text-center text-lg-start">
-                                <div class="holo-ring mb-4 pop-out-high">
-                                    <i class="fa-solid fa-cube fa-spin-pulse"></i>
-                                </div>
-                                <h1 class="font-orbitron text-cyan text-glow pop-out-max mb-2">NEXUS<br>3D</h1>
-                                <p class="text-light tracking-widest small mb-4 pop-out-mid">HOLOGRAPHIC HANDOVER</p>
-                                <div class="scan-line-box pop-out-mid p-3 d-inline-block">
-                                    <small class="text-cyan tracking-widest"><i class="fa-solid fa-satellite-dish me-2"></i> SYSTEM ONLINE</small>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Panel Kanan: Form Data -->
-                        <div class="col-lg-8 p-4 p-lg-5 d-flex">
-                            <form id="reportForm" novalidate class="form-panel-3d flex-grow-1 d-flex flex-column justify-content-center">
-                                <div class="row g-4 mb-4">
-                                    <div class="col-md-6 pop-out-mid">
-                                        <label class="holo-label" for="reportDate">Report Date</label>
-                                        <input type="date" id="reportDate" class="form-control holo-input">
-                                    </div>
-                                    <div class="col-md-6 pop-out-mid">
-                                        <label class="holo-label" for="shiftSelect">Shift Timeline</label>
-                                        <select id="shiftSelect" class="form-select holo-input">
-                                            <option value="AM">Morning (07:00 AM - 06:59 PM)</option>
-                                            <option value="PM">Night (07:00 PM - 06:59 AM)</option>
-                                        </select>
-                                    </div>
-                                    
-                                    <div class="col-md-6 pop-out-mid">
-                                        <label class="holo-label" for="eng1">Duty Engineer 1</label>
-                                        <select id="eng1" class="form-select holo-input"><option value="" disabled selected>Select...</option></select>
-                                    </div>
-                                    <div class="col-md-6 pop-out-mid">
-                                        <label class="holo-label" for="eng2">Duty Engineer 2</label>
-                                        <select id="eng2" class="form-select holo-input"><option value="" disabled selected>Select...</option></select>
-                                    </div>
-
-                                    <div class="col-md-6 pop-out-mid">
-                                        <label class="holo-label" for="nextEng1">Next Shift Eng 1</label>
-                                        <select id="nextEng1" class="form-select holo-input"><option value="" disabled selected>Select...</option></select>
-                                    </div>
-                                    <div class="col-md-6 pop-out-mid">
-                                        <label class="holo-label" for="nextEng2">Next Shift Eng 2</label>
-                                        <select id="nextEng2" class="form-select holo-input"><option value="" disabled selected>Select...</option></select>
-                                    </div>
-                                </div>
-
-                                <div class="row align-items-center pop-out-high">
-                                    <div class="col-md-7 mb-3 mb-md-0">
-                                        <!-- Tickets come from ManageEngine through the helper on this PC; click to pull again -->
-                                        <button type="button" id="meStatus" class="holo-status w-100 d-flex align-items-center p-3 text-start" title="Pull tickets from ManageEngine again">
-                                            <i class="fa-solid fa-satellite-dish text-cyan fs-3 me-3 holo-float"></i>
-                                            <span>
-                                                <span class="d-block text-white fw-bold tracking-wide" style="font-size:0.9rem;">MANAGEENGINE LINK</span>
-                                                <span id="meStatusText" class="d-block text-cyan small mt-1">Linking to ManageEngine...</span>
-                                            </span>
-                                        </button>
-                                    </div>
-                                    <div class="col-md-5">
-                                        <button type="submit" id="generateBtn" class="btn btn-holo-3d w-100 py-3 h-100">
-                                            <i class="fa-solid fa-bolt me-2"></i> INITIATE MATRIX
-                                        </button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- VIEW 2: TERMINAL OUTPUT -->
-                <div id="terminalColumn" class="view-panel d-none p-4 p-lg-5">
-                    <div class="d-flex flex-column flex-grow-1 form-panel-3d">
-                        <div class="d-flex justify-content-between align-items-center mb-4 pop-out-high">
-                            <button id="backBtn" class="btn btn-holo-outline btn-sm px-4 py-2">
-                                <i class="fa-solid fa-arrow-left me-2"></i> ABORT
-                            </button>
-                            <h5 class="font-orbitron text-cyan mb-0 tracking-widest text-glow">TERMINAL_OUTPUT</h5>
-                            <button id="copyBtn" class="btn btn-holo-action btn-sm px-4 py-2" disabled>
-                                <i class="fa-regular fa-copy me-2"></i> COPY
-                            </button>
-                        </div>
-                        <div class="terminal-screen flex-grow-1 pop-out-mid position-relative">
-                            <textarea id="outputText" class="form-control holo-textarea" readonly placeholder="Waiting for operation..." aria-label="Handover report"></textarea>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
+<main class="card glass">
+    <header class="card-head">
+        <img src="favicon.svg" alt="" class="app-icon">
+        <div class="titles">
+            <h1>Shift Handover</h1>
+            <p>Handover report from ManageEngine</p>
         </div>
-    </div>
-</div>
+        <!-- Tickets come through the helper on this PC; click to pull them again -->
+        <button type="button" id="meStatus" class="status-pill" data-state="busy" title="Pull tickets from ManageEngine again">
+            <span class="status-dot"></span><span id="meStatusText">Connecting…</span>
+        </button>
+    </header>
 
-<!-- Custom Cursor 3D -->
-<div class="cursor-dot"></div>
-<div class="cursor-ring"></div>
+    <!-- Form -->
+    <section id="configView" class="view">
+        <form id="reportForm" novalidate>
+            <div class="field">
+                <label class="label" for="reportDate">Date</label>
+                <input type="date" id="reportDate" class="well">
+            </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.0/vanilla-tilt.min.js"></script>
+            <div class="field">
+                <span class="label" id="shiftLabel">Shift</span>
+                <div class="segmented" role="radiogroup" aria-labelledby="shiftLabel">
+                    <input type="radio" name="shift" id="shiftAM" value="AM">
+                    <label for="shiftAM">
+                        <span class="seg-main">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+                            Morning
+                        </span>
+                        <small>07:00 – 19:00</small>
+                    </label>
+                    <input type="radio" name="shift" id="shiftPM" value="PM">
+                    <label for="shiftPM">
+                        <span class="seg-main">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a7.5 7.5 0 1 0 10.5 10.5z"/></svg>
+                            Night
+                        </span>
+                        <small>19:00 – 07:00</small>
+                    </label>
+                    <span class="seg-thumb" aria-hidden="true"></span>
+                </div>
+            </div>
+
+            <div class="field">
+                <span class="label">On duty</span>
+                <div class="pair">
+                    <select id="eng1" aria-label="Duty engineer 1"><option value="" disabled selected>Engineer 1</option></select>
+                    <select id="eng2" aria-label="Duty engineer 2"><option value="" disabled selected>Engineer 2</option></select>
+                </div>
+            </div>
+
+            <div class="field">
+                <span class="label">Next shift</span>
+                <div class="pair">
+                    <select id="nextEng1" aria-label="Next shift engineer 1"><option value="" disabled selected>Engineer 1</option></select>
+                    <select id="nextEng2" aria-label="Next shift engineer 2"><option value="" disabled selected>Engineer 2</option></select>
+                </div>
+            </div>
+
+            <button type="submit" id="generateBtn" class="btn-primary">Generate report</button>
+        </form>
+    </section>
+
+    <!-- Report -->
+    <section id="resultView" class="view" hidden>
+        <div class="result-bar">
+            <button type="button" id="backBtn" class="btn-glass">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                Back
+            </button>
+            <span id="resultTitle" class="result-title"></span>
+            <button type="button" id="copyBtn" class="btn-glass btn-tint">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+                Copy
+            </button>
+        </div>
+
+        <div class="stats">
+            <div class="stat"><b id="statTotal">0</b><span>Total</span></div>
+            <div class="stat"><b id="statClosed">0</b><span>Closed</span></div>
+            <div class="stat"><b id="statProgress">0</b><span>In progress</span></div>
+            <div class="stat"><b id="statResolved">0</b><span>Resolved</span></div>
+        </div>
+
+        <textarea id="outputText" class="well report" readonly aria-label="Handover report"></textarea>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/scripts/choices.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.23/dayjs.min.js"></script>
 <script src="script.js"></script>
 
