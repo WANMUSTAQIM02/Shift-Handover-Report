@@ -9,7 +9,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/styles/choices.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,7 +21,8 @@
     <span class="blob blob-4"></span>
 </div>
 
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<!-- A popover, so it shows above the engineer sheet too -->
+<div id="toast" class="toast" role="status" aria-live="polite" popover="manual"></div>
 
 <main class="card glass">
     <header class="card-head">
@@ -68,19 +68,32 @@
                 </div>
             </div>
 
+            <!-- Each opens the engineer sheet; the chosen name is kept in data-value -->
             <div class="field">
-                <span class="label">On duty</span>
+                <span class="label" id="dutyLabel">On duty</span>
                 <div class="pair">
-                    <select id="eng1" aria-label="Duty engineer 1"><option value="" disabled selected>Engineer 1</option></select>
-                    <select id="eng2" aria-label="Duty engineer 2"><option value="" disabled selected>Engineer 2</option></select>
+                    <button type="button" id="eng1" class="well picker is-empty" data-role="On duty · Engineer 1" aria-describedby="dutyLabel" aria-haspopup="dialog">
+                        <span class="picker-text">Select</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+                    </button>
+                    <button type="button" id="eng2" class="well picker is-empty" data-role="On duty · Engineer 2" aria-describedby="dutyLabel" aria-haspopup="dialog">
+                        <span class="picker-text">Select</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+                    </button>
                 </div>
             </div>
 
             <div class="field">
-                <span class="label">Next shift</span>
+                <span class="label" id="nextLabel">Next shift</span>
                 <div class="pair">
-                    <select id="nextEng1" aria-label="Next shift engineer 1"><option value="" disabled selected>Engineer 1</option></select>
-                    <select id="nextEng2" aria-label="Next shift engineer 2"><option value="" disabled selected>Engineer 2</option></select>
+                    <button type="button" id="nextEng1" class="well picker is-empty" data-role="Next shift · Engineer 1" aria-describedby="nextLabel" aria-haspopup="dialog">
+                        <span class="picker-text">Select</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+                    </button>
+                    <button type="button" id="nextEng2" class="well picker is-empty" data-role="Next shift · Engineer 2" aria-describedby="nextLabel" aria-haspopup="dialog">
+                        <span class="picker-text">Select</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+                    </button>
                 </div>
             </div>
 
@@ -113,7 +126,46 @@
     </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/scripts/choices.min.js"></script>
+<!-- Engineer sheet: pick a name, or edit the list (saved to GitHub for every PC) -->
+<dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
+    <div class="sheet-body glass">
+        <div class="sheet-head">
+            <div class="sheet-titles">
+                <h2 id="sheetTitle">Select engineer</h2>
+                <p id="sheetSub"></p>
+            </div>
+            <button type="button" id="sheetClose" class="icon-btn" aria-label="Close">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+            </button>
+        </div>
+
+        <div id="pickMode">
+            <div id="pickList" class="pick-list"></div>
+            <div class="sheet-foot">
+                <button type="button" id="editListBtn" class="btn-glass">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>
+                    Edit list
+                </button>
+            </div>
+        </div>
+
+        <div id="editMode" hidden>
+            <ul id="editList" class="edit-list" aria-label="Engineers"></ul>
+            <form id="addForm" class="add-row">
+                <input id="newName" class="well" maxlength="40" placeholder="New engineer name" autocomplete="off" aria-label="New engineer name">
+                <button type="submit" class="btn-glass btn-tint">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Add
+                </button>
+            </form>
+            <div class="sheet-actions">
+                <button type="button" id="cancelEditBtn" class="btn-glass">Cancel</button>
+                <button type="button" id="saveListBtn" class="btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.23/dayjs.min.js"></script>
 <script src="script.js"></script>
 

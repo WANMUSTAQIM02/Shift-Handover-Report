@@ -10,10 +10,6 @@ document.addEventListener('keydown', function(e) {
 document.addEventListener('DOMContentLoaded', () => {
     const $ = id => document.getElementById(id);
     const form = $('reportForm');
-    const eng1Select = $('eng1');
-    const eng2Select = $('eng2');
-    const nextEng1Select = $('nextEng1');
-    const nextEng2Select = $('nextEng2');
     const reportDateInput = $('reportDate');
     const configView = $('configView');
     const resultView = $('resultView');
@@ -24,17 +20,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const toast = $('toast');
     const meStatus = $('meStatus');
     const meStatusText = $('meStatusText');
+    const sheet = $('sheet');
+    const pickList = $('pickList');
+    const editList = $('editList');
+    const newName = $('newName');
+    const saveListBtn = $('saveListBtn');
 
     const GENERATE_LABEL = generateBtn.innerHTML;
     const COPY_LABEL = copyBtn.innerHTML;
     const COPIED_LABEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> Copied';
+    const SAVE_LABEL = saveListBtn.innerHTML;
     let toastTimer = null;
 
     const getShift = () => form.elements.shift.value;
     const setShift = value => { $(value === 'AM' ? 'shiftAM' : 'shiftPM').checked = true; };
+    // A shift is 12 hours from 07:00 (AM) or 19:00 (PM)
+    const shiftStartOf = (date, shift) => dayjs(`${date} ${shift === 'AM' ? '07:00' : '19:00'}`);
 
-    // ---- Auto-fill: date, shift and engineers ----
-    const LAST_REPORT_KEY = 'shiftHandover.lastReport';
+    // ---- Auto-fill: date and shift ----
     const SHIFT_GRACE_HOURS = 2; // a shift stays the one to report for 2 hours after it ends
 
     // The shift that is ending now, or ended within the last SHIFT_GRACE_HOURS
@@ -45,34 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return { date: (t.hour() < 7 ? t.subtract(1, 'day') : t).format('YYYY-MM-DD'), shift: 'PM' };
     }
 
-    function shiftAfter({ date, shift }) {
-        return shift === 'AM'
-            ? { date, shift: 'PM' }
-            : { date: dayjs(date).add(1, 'day').format('YYYY-MM-DD'), shift: 'AM' };
-    }
-
-    const sameShift = (a, b) => a.date === b.date && a.shift === b.shift;
-
-    function loadLastReport() {
-        try { return JSON.parse(localStorage.getItem(LAST_REPORT_KEY)); } catch (err) { return null; }
-    }
-
-    function saveLastReport(report) {
-        try { localStorage.setItem(LAST_REPORT_KEY, JSON.stringify(report)); } catch (err) {}
-    }
-
-    // Engineers to pre-select for a shift, based on the last report made in this browser
-    function engineersFor(target) {
-        const last = loadLastReport();
-        if (!last) return {};
-        // Same shift again (e.g. page reloaded): keep all four names
-        if (sameShift(last, target)) return { eng1: last.eng1, eng2: last.eng2, nextEng1: last.nextEng1, nextEng2: last.nextEng2 };
-        // The shift right after the last report: that report's next-shift pair is on duty now
-        if (sameShift(shiftAfter(last), target)) return { eng1: last.nextEng1, eng2: last.nextEng2 };
-        return {};
-    }
-
     const autoShift = shiftToReport(dayjs());
+    const autoStart = shiftStartOf(autoShift.date, autoShift.shift);
     reportDateInput.value = autoShift.date;
     setShift(autoShift.shift);
 
@@ -89,6 +66,11 @@ document.addEventListener('DOMContentLoaded', () => {
         text.textContent = message;
         toast.replaceChildren(dot, text);
         toast.dataset.type = type; // success | warning | danger
+        // Put it on top again, above the engineer sheet if that is open
+        if (toast.showPopover) {
+            if (toast.matches(':popover-open')) toast.hidePopover();
+            toast.showPopover();
+        }
         toast.classList.add('show');
         toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
     }
@@ -121,9 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const helperBase = ['127.0.0.1', 'localhost'].includes(location.hostname) ? ''
         : (linkedPort ? `http://127.0.0.1:${linkedPort}/` : null);
     const NOT_LINKED = 'Not linked. Open the Shift Handover shortcut on this PC once.';
-
-    let meData = null;  // { from, fetchedAt, tickets } from the last pull; tickets: { id, subject, status, created (ms) }
-    let loading = null; // the pull in progress, shared by everyone who asks meanwhile
+    const HELPER_OFFLINE = 'ME helper not responding. Restart the PC or open the Shift Handover shortcut.';
 
     function setStatus(state, text, title) {
         meStatus.dataset.state = state; // busy | ok | error
@@ -131,104 +111,255 @@ document.addEventListener('DOMContentLoaded', () => {
         meStatus.title = title;
     }
 
-    // Pull the last 7 days of tickets; resolves to true once fresh tickets are in meData
-    function loadFromHelper(announce) {
+    // Tickets created from `start` up to `end` (dayjs), any date; null when that failed (the reason is shown)
+    async function pullTickets(start, end, announce) {
         if (helperBase === null) {
             setStatus('error', 'Not linked', NOT_LINKED);
-            return Promise.resolve(false);
+            showAlert(NOT_LINKED, 'danger');
+            return null;
         }
-        if (loading) return loading;
         meStatus.disabled = true;
         setStatus('busy', 'Syncing…', 'Pulling tickets from ManageEngine');
-        loading = (async () => {
+        try {
+            let payload;
             try {
-                let payload;
-                try {
-                    payload = await (await fetch(helperBase + 'me/tickets', { cache: 'no-store' })).json();
-                } catch (err) {
-                    setStatus('error', 'Helper offline', 'The helper on this PC is not answering. Click to try again.');
-                    showAlert('ME helper not responding. Restart the PC or open the Shift Handover shortcut.', 'danger');
-                    return false;
-                }
-                if (!payload || payload.type !== 'me-tickets' || !Array.isArray(payload.tickets)) {
-                    const reason = String((payload && payload.message) || 'no tickets in the answer');
-                    setStatus('error', 'ME error', `${reason} Click to try again.`);
-                    showAlert(`ManageEngine error: ${reason}`, 'danger');
-                    return false;
-                }
-                meData = { from: Number(payload.from), fetchedAt: Number(payload.fetchedAt), tickets: payload.tickets };
-                setStatus('ok', `${meData.tickets.length} tickets · ${dayjs(meData.fetchedAt).format('HH:mm')}`,
-                    `Pulled from ManageEngine at ${dayjs(meData.fetchedAt).format('DD/MM HH:mm')}. Click to pull again.`);
-                if (announce) showAlert(`ManageEngine linked · ${meData.tickets.length} tickets`, 'success');
-                return true;
-            } finally {
-                meStatus.disabled = false;
-                loading = null;
+                const url = `${helperBase}me/tickets?from=${start.valueOf()}&to=${end.valueOf()}`;
+                payload = await (await fetch(url, { cache: 'no-store' })).json();
+            } catch (err) {
+                setStatus('error', 'Helper offline', 'The helper on this PC is not answering. Click to try again.');
+                showAlert(HELPER_OFFLINE, 'danger');
+                return null;
             }
-        })();
-        return loading;
+            if (!payload || payload.type !== 'me-tickets' || !Array.isArray(payload.tickets)) {
+                const reason = String((payload && payload.message) || 'no tickets in the answer');
+                setStatus('error', 'ME error', `${reason} Click to try again.`);
+                showAlert(`ManageEngine error: ${reason}`, 'danger');
+                return null;
+            }
+            const at = dayjs();
+            setStatus('ok', `Connected · ${at.format('HH:mm')}`, `ManageEngine answered at ${at.format('DD/MM HH:mm')}. Click to check again.`);
+            if (announce) showAlert('ManageEngine connected', 'success');
+            return payload;
+        } finally {
+            meStatus.disabled = false;
+        }
     }
 
-    meStatus.addEventListener('click', () => loadFromHelper(true));
-    loadFromHelper(true);
+    const checkMe = announce => pullTickets(autoStart, autoStart.add(12, 'hour'), announce);
+    meStatus.addEventListener('click', () => checkMe(true));
+    checkMe(true);
 
-    // ---- Engineers ----
-    fetch('engineers.json')
+    // ---- Engineers: picked in a sheet over the blurred page ----
+    const [eng1, eng2, nextEng1, nextEng2] = ['eng1', 'eng2', 'nextEng1', 'nextEng2'].map($);
+    const pickers = [eng1, eng2, nextEng1, nextEng2];
+    const nameOf = picker => picker.dataset.value || '';
+    let engineers = [];
+    let activePicker = null;
+    let draft = [];        // the list being edited
+    let editBase = null;   // { names, sha }: the list on GitHub when editing started
+
+    function setPick(picker, name) {
+        picker.dataset.value = name || '';
+        picker.querySelector('.picker-text').textContent = name || 'Select';
+        picker.classList.toggle('is-empty', !name);
+    }
+
+    function setEngineers(names) {
+        engineers = names;
+        pickers.forEach(picker => { if (!names.includes(nameOf(picker))) setPick(picker, ''); }); // a removed name is no longer picked
+    }
+
+    function showMode(mode) {
+        $('pickMode').hidden = mode !== 'pick';
+        $('editMode').hidden = mode !== 'edit';
+        $('sheetTitle').textContent = mode === 'pick' ? 'Select engineer' : 'Engineer list';
+        $('sheetSub').textContent = mode === 'pick' ? activePicker.dataset.role : 'Saved to GitHub for every PC';
+    }
+
+    function renderPickList() {
+        const current = nameOf(activePicker);
+        const items = engineers.map(name => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'pick';
+            button.textContent = name;
+            button.setAttribute('aria-pressed', String(name === current));
+            button.addEventListener('click', () => { setPick(activePicker, name); sheet.close(); });
+            return button;
+        });
+        if (!items.length) {
+            const empty = document.createElement('p');
+            empty.className = 'sheet-empty';
+            empty.textContent = 'No engineers in the list yet.';
+            items.push(empty);
+        }
+        pickList.replaceChildren(...items);
+    }
+
+    function openPicker(picker) {
+        activePicker = picker;
+        renderPickList();
+        showMode('pick');
+        sheet.showModal();
+        const first = pickList.querySelector('[aria-pressed="true"]') || pickList.querySelector('.pick');
+        if (first) first.focus();
+    }
+
+    const editing = () => !$('editMode').hidden;
+
+    // Back from editing to the names, keeping keyboard focus inside the sheet
+    function leaveEdit() {
+        newName.value = '';
+        renderPickList();
+        showMode('pick');
+        $('editListBtn').focus();
+    }
+
+    pickers.forEach(picker => picker.addEventListener('click', () => openPicker(picker)));
+    $('sheetClose').addEventListener('click', () => sheet.close());
+    // A click on the blurred page closes the sheet, but not while editing (unsaved names would be lost),
+    // and only if the press also started there (not a text selection dragged out of the name box)
+    let pressOnBackdrop = false;
+    sheet.addEventListener('pointerdown', e => { pressOnBackdrop = e.target === sheet; });
+    sheet.addEventListener('click', e => { if (e.target === sheet && pressOnBackdrop && !editing()) sheet.close(); });
+    // Esc while editing goes back to the names instead of closing
+    sheet.addEventListener('cancel', e => { if (editing()) { e.preventDefault(); leaveEdit(); } });
+    sheet.addEventListener('close', () => { if (activePicker) activePicker.focus(); });
+
+    fetch('engineers.json', { cache: 'no-cache' })
         .then(response => response.json())
-        .then(data => {
-            const selects = [eng1Select, eng2Select, nextEng1Select, nextEng2Select];
-            selects.forEach(select => data.forEach(engineer => select.add(new Option(engineer, engineer))));
-
-            // Pre-select engineers before Choices builds the dropdowns, so the dropdowns show them
-            const preset = engineersFor(autoShift);
-            [[eng1Select, preset.eng1], [eng2Select, preset.eng2], [nextEng1Select, preset.nextEng1], [nextEng2Select, preset.nextEng2]]
-                .forEach(([select, name]) => { if (name && data.includes(name)) select.value = name; });
-
-            selects.forEach(select => new Choices(select, {
-                searchEnabled: false, itemSelectText: '', shouldSort: false, shouldSortItems: false, position: 'auto'
-            }));
-        })
+        .then(names => setEngineers(names.map(String)))
         .catch(() => showAlert('Engineer list (engineers.json) could not be loaded.', 'danger'));
+
+    // ---- Editing the list: the helper saves it to engineers.json on GitHub ----
+    function renderEditList(focusIndex) {
+        editList.replaceChildren(...draft.map((name, i) => {
+            const item = document.createElement('li');
+            const label = document.createElement('span');
+            label.textContent = name;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'remove-btn';
+            remove.setAttribute('aria-label', `Remove ${name}`);
+            remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>';
+            remove.addEventListener('click', () => {
+                draft.splice(i, 1);
+                renderEditList(i);
+            });
+            item.append(label, remove);
+            return item;
+        }));
+        if (focusIndex !== undefined) {
+            const buttons = editList.querySelectorAll('.remove-btn');
+            (buttons[Math.min(focusIndex, buttons.length - 1)] || newName).focus();
+        }
+    }
+
+    // Adds what is typed in the box; false if it is not a new name
+    function addTypedName() {
+        const name = newName.value.replace(/\s+/g, ' ').trim();
+        if (!name) return false;
+        if (draft.some(n => n.toLowerCase() === name.toLowerCase())) {
+            showAlert(`${name} is already in the list.`, 'warning');
+            return false;
+        }
+        draft.push(name);
+        newName.value = '';
+        renderEditList();
+        editList.lastElementChild.scrollIntoView({ block: 'nearest' });
+        return true;
+    }
+
+    // Editing starts from the list as it is on GitHub now (not this page's copy, which can be minutes old)
+    const editBtn = $('editListBtn');
+    editBtn.addEventListener('click', async () => {
+        if (helperBase === null) return showAlert(NOT_LINKED, 'danger');
+        let payload = null;
+        editBtn.disabled = true;
+        try {
+            payload = await (await fetch(helperBase + 'engineers', { cache: 'no-store' })).json();
+        } catch (err) {
+            // No answer, or a helper from before this version
+            return showAlert('The helper on this PC did not answer. Restart the PC, then try again.', 'danger');
+        } finally {
+            editBtn.disabled = false;
+        }
+        if (!payload || payload.type !== 'engineers') return showAlert(`Could not open the list: ${(payload && payload.message) || 'no answer'}`, 'danger');
+        if (!payload.canEdit) return showAlert('To edit the list on this PC, run helper\\ShiftHandover-GitHub once.', 'warning');
+        editBase = { names: payload.names.map(String), sha: payload.sha };
+        setEngineers(editBase.names);
+        draft = [...editBase.names];
+        renderEditList();
+        showMode('edit');
+        newName.focus();
+    });
+
+    $('addForm').addEventListener('submit', e => {
+        e.preventDefault();
+        addTypedName();
+        newName.focus();
+    });
+
+    $('cancelEditBtn').addEventListener('click', leaveEdit);
+
+    saveListBtn.addEventListener('click', async () => {
+        addTypedName(); // a name typed but not added yet still counts
+        if (!draft.length) return showAlert('The list needs at least one name.', 'warning');
+        if (JSON.stringify(draft) === JSON.stringify(editBase.names)) return leaveEdit();
+        saveListBtn.disabled = true;
+        saveListBtn.innerHTML = '<span class="spinner"></span> Saving…';
+        try {
+            const response = await fetch(helperBase + 'engineers', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ names: draft, sha: editBase.sha })
+            });
+            const payload = await response.json();
+            if (!payload || payload.type !== 'engineers-saved') throw new Error((payload && payload.message) || 'no answer from the helper');
+            setEngineers(payload.names.map(String));
+            leaveEdit();
+            showAlert('Engineer list saved. Other PCs get it within a few minutes.', 'success');
+        } catch (err) {
+            showAlert(err instanceof TypeError ? HELPER_OFFLINE : `Could not save the list: ${err.message}`, 'danger');
+        } finally {
+            saveListBtn.disabled = false;
+            saveListBtn.innerHTML = SAVE_LABEL;
+        }
+    });
 
     // ---- Report ----
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        if (!reportDateInput.value || !eng1Select.value || !eng2Select.value || !nextEng1Select.value || !nextEng2Select.value) {
+        if (!reportDateInput.value || pickers.some(picker => !nameOf(picker))) {
             return showAlert('Fill in the date and all four engineers.', 'warning');
         }
-        if (helperBase === null) return showAlert(NOT_LINKED, 'danger');
+        const shiftStart = shiftStartOf(reportDateInput.value, getShift());
+        const shiftEnd = shiftStart.add(12, 'hour');
+        if (shiftStart.isAfter(dayjs())) return showAlert('That shift has not started yet.', 'warning');
 
-        // Pull again so the report has ME's latest statuses
+        // Pull this shift now, so the report has ME's latest statuses
         generateBtn.disabled = true;
         generateBtn.innerHTML = '<span class="spinner"></span> Generating…';
-        const fresh = await loadFromHelper(false);
+        const data = await pullTickets(shiftStart, shiftEnd, false);
         generateBtn.disabled = false;
         generateBtn.innerHTML = GENERATE_LABEL;
-        if (fresh) processTickets(meData);
+        if (!data) return;
+        // A helper from before this version ignores the shift and sends the last 7 days only
+        if (Number(data.from) > shiftStart.valueOf()) {
+            return showAlert('The helper on this PC is out of date. Restart the PC, then try again.', 'warning');
+        }
+        processTickets(data.tickets, shiftStart, shiftEnd);
     });
 
-    function processTickets({ tickets, from }) {
+    function processTickets(tickets, shiftStart, shiftEnd) {
         const reportDateVal = reportDateInput.value;
         const shiftVal = getShift();
-
-        // A shift is 12 hours from 07:00 (AM) or 19:00 (PM); the next shift's first minute is not part of it
-        const shiftStart = dayjs(`${reportDateVal} ${shiftVal === 'AM' ? '07:00' : '19:00'}`);
-        const shiftEnd = shiftStart.add(12, 'hour');
-
-        if (shiftStart.isAfter(dayjs())) {
-            return showAlert('That shift has not started yet.', 'warning');
-        }
-        // The helper pulls the last 7 days only
-        if (shiftStart.valueOf() < from) {
-            return showAlert(`ME data starts ${dayjs(from).format('DD/MM HH:mm')}: only the last 7 days can be reported.`, 'warning');
-        }
-
         let total = 0, closed = 0;
         const inProgressTexts = [], resolvedTexts = [];
 
         tickets.forEach(ticket => {
             const created = Number(ticket.created);
+            // The next shift's first minute is not part of this one
             if (!(created >= shiftStart.valueOf() && created < shiftEnd.valueOf())) return;
 
             total++;
@@ -238,12 +369,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (status.includes('closed')) closed++;
             else if (status.includes('resolve')) resolvedTexts.push(line);
             else inProgressTexts.push(line);
-        });
-
-        saveLastReport({
-            date: reportDateVal, shift: shiftVal,
-            eng1: eng1Select.value, eng2: eng2Select.value,
-            nextEng1: nextEng1Select.value, nextEng2: nextEng2Select.value
         });
 
         outputText.value = buildReport(reportDateVal, shiftVal, total, closed, inProgressTexts, resolvedTexts);
@@ -266,7 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const nextShiftDate = shiftVal === 'PM' ? dayjs(dateVal).add(1, 'day').format('DD/MM/YYYY') : formattedDate;
 
         let output = `Date: ${formattedDate}\n`;
-        output += `Shift ${shiftVal}: ${eng1Select.value} & ${eng2Select.value}\n\n`;
+        output += `Shift ${shiftVal}: ${nameOf(eng1)} & ${nameOf(eng2)}\n\n`;
         output += `==========================\n\n`;
         output += `Total : ${total}\n`;
         output += `Closed : ${closed}\n\n`;
@@ -280,7 +405,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         output += `==========================\n\n`;
         output += `Date: ${nextShiftDate}\n`;
-        output += `Shift ${nextShift} : ${nextEng1Select.value} & ${nextEng2Select.value}`;
+        output += `Shift ${nextShift} : ${nameOf(nextEng1)} & ${nameOf(nextEng2)}`;
         return output;
     }
 

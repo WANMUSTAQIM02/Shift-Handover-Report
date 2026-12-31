@@ -12,6 +12,7 @@
     --well: rgba(255, 255, 255, 0.55);
     --well-edge: rgba(255, 255, 255, 0.75);
     --popover: rgba(255, 255, 255, 0.96);
+    --sheet: rgba(255, 255, 255, 0.72);
     --thumb: rgba(255, 255, 255, 0.92);
     --shadow: 0 30px 80px rgba(36, 48, 90, 0.18), 0 2px 6px rgba(36, 48, 90, 0.06);
     --ok: #34c759;
@@ -36,6 +37,7 @@
         --well: rgba(255, 255, 255, 0.07);
         --well-edge: rgba(255, 255, 255, 0.1);
         --popover: rgba(30, 33, 46, 0.97);
+        --sheet: rgba(30, 33, 48, 0.74);
         --thumb: rgba(255, 255, 255, 0.18);
         --shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
         --blob-1: #1f56d6;
@@ -179,36 +181,94 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 #shiftPM:checked ~ .seg-thumb { transform: translateX(100%); }
 .segmented:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--accent-soft); }
 
-/* Engineer dropdowns (Choices.js) */
-.choices { margin: 0; font-size: 15px; }
-.choices__inner {
-    min-height: 48px; padding: 0 36px 0 16px !important;
-    display: flex; align-items: center;
-    background: var(--well); border: 1px solid var(--well-edge); border-radius: 14px !important;
-    transition: border-color 0.2s, box-shadow 0.2s;
+/* Engineer fields: open the engineer sheet */
+.picker {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    height: 48px; padding: 0 12px 0 16px; text-align: left; font-weight: 500;
 }
-.choices__list--single { padding: 0; }
-.choices__placeholder { opacity: 1; color: var(--text-2); }
-.choices.is-focused .choices__inner, .choices.is-open .choices__inner {
-    border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft);
+.picker:hover { border-color: var(--accent-soft); }
+.picker:focus:not(:focus-visible) { border-color: var(--well-edge); box-shadow: none; } /* no ring left after a mouse pick */
+.picker-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker.is-empty .picker-text { color: var(--text-2); font-weight: 400; }
+.picker svg { color: var(--text-2); }
+
+/* ---- Engineer sheet: glass over the blurred page ---- */
+.sheet {
+    width: min(420px, calc(100% - 24px)); max-height: calc(100% - 24px);
+    padding: 0; border: 0; background: transparent; color: var(--text); overflow: visible;
 }
-.choices[data-type*="select-one"]::after {
-    right: 16px; border-color: var(--text-2) transparent transparent; margin-top: -2px;
+.sheet::backdrop {
+    background: rgba(20, 26, 48, 0.18);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
 }
-.choices[data-type*="select-one"].is-open::after { border-color: transparent transparent var(--text-2); margin-top: -7px; }
-.choices__list--dropdown, .choices__list[aria-expanded] {
-    margin-top: 8px; padding: 6px;
-    background: var(--popover); color: var(--text);
-    -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
-    border: 1px solid var(--glass-edge) !important; border-radius: 16px !important;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
-    z-index: 20; word-break: normal;
+.sheet[open]::backdrop { animation: fade-in 0.25s ease; }
+.sheet[open] .sheet-body { animation: sheet-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+
+.sheet-body.glass { padding: 22px; border-radius: 28px; background: var(--sheet); }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.sheet-titles h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.sheet-titles p { margin: 3px 0 0; font-size: 13px; color: var(--text-2); }
+.icon-btn {
+    display: grid; place-items: center; flex: none;
+    width: 32px; height: 32px; padding: 0; border-radius: 50%;
+    background: var(--well); border: 1px solid var(--well-edge); color: var(--text-2);
+    transition: background 0.2s;
 }
-.choices.is-flipped .choices__list--dropdown { margin-top: 0; margin-bottom: 8px; }
-.choices__list--dropdown .choices__list, .choices__list[aria-expanded] .choices__list { max-height: 360px; scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.45) transparent; }
-.choices__list--dropdown .choices__item { padding: 10px 12px !important; border-radius: 10px; font-size: 15px !important; }
-.choices__list--dropdown .choices__item--selectable.is-highlighted { background: var(--accent-soft); }
-.choices__list--dropdown .choices__placeholder { display: none; }
+.icon-btn:hover { background: var(--accent-soft); }
+.icon-btn svg { width: 16px; height: 16px; }
+
+.pick-list {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    max-height: min(52vh, 420px); overflow-y: auto; padding: 2px;
+    scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.45) transparent;
+}
+.pick {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    height: 48px; padding: 0 14px; border-radius: 14px; text-align: left; font-weight: 500;
+    background: var(--well); border: 1px solid var(--well-edge);
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+.pick:hover { background: var(--accent-soft); }
+.pick:active { transform: scale(0.97); }
+.pick[aria-pressed="true"] {
+    background: var(--accent); border-color: transparent; color: #fff;
+    box-shadow: 0 8px 20px rgba(10, 124, 255, 0.3);
+}
+/* The picked name gets a tick */
+.pick[aria-pressed="true"]::after {
+    content: ''; width: 16px; height: 16px; flex: none; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.pick:focus-visible, .icon-btn:focus-visible, .picker:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--accent-soft); }
+.sheet-empty { grid-column: 1 / -1; margin: 8px 0; text-align: center; color: var(--text-2); font-size: 14px; }
+.sheet-foot { display: flex; justify-content: center; margin-top: 16px; }
+
+/* Editing the list */
+.edit-list {
+    list-style: none; margin: 0 0 12px; padding: 4px;
+    max-height: min(40vh, 320px); overflow-y: auto;
+    border-radius: 16px; background: var(--well); border: 1px solid var(--well-edge);
+    scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.45) transparent;
+}
+.edit-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 0 4px 0 12px; border-radius: 10px; }
+.edit-list li + li { box-shadow: inset 0 1px 0 var(--well-edge); }
+.remove-btn {
+    display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+    border: 0; border-radius: 50%; background: transparent; color: var(--bad);
+    transition: background 0.2s;
+}
+.remove-btn:hover { background: rgba(255, 59, 48, 0.12); }
+.remove-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.25); }
+.add-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.add-row input.well { flex: 1; min-width: 0; height: 44px; }
+.add-row .btn-glass { height: 44px; }
+.sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sheet-actions .btn-glass { justify-content: center; height: 48px; padding: 0 14px; }
+.sheet-actions .btn-primary { height: 48px; margin: 0; font-size: 15px; }
 
 /* ---- Buttons ---- */
 .btn-primary {
@@ -264,7 +324,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 
 /* ---- Toast ---- */
 .toast {
-    position: fixed; top: 20px; left: 50%; z-index: 50;
+    position: fixed; inset: 20px auto auto 50%; margin: 0; overflow: visible; z-index: 50;
     display: flex; align-items: center; gap: 10px;
     max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 22px;
     background: var(--popover); color: var(--text);
@@ -294,7 +354,11 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
     .result-bar { justify-content: space-between; }
 }
 
+@media (prefers-color-scheme: dark) {
+    .sheet::backdrop { background: rgba(0, 0, 0, 0.35); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .blob, .view-enter, .status-dot { animation: none !important; }
+    .blob, .view-enter, .status-dot, .sheet-body, .sheet::backdrop { animation: none !important; }
     .seg-thumb, .toast { transition-duration: 0.01s; }
 }
