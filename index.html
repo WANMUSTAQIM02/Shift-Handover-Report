@@ -171,6 +171,41 @@
     </div>
 </dialog>
 
+<!-- What's new: shown once in each browser per announcement (id in script.js); OK unlocks after 5 seconds -->
+<dialog id="announce" class="sheet" aria-labelledby="announceTitle" aria-describedby="announceSub">
+    <div class="sheet-body glass">
+        <div class="sheet-head">
+            <div class="sheet-titles">
+                <h2 id="announceTitle">What's new</h2>
+                <p id="announceSub">Shift Handover has been updated</p>
+            </div>
+        </div>
+        <ul class="news">
+            <li>
+                <span class="news-icon" style="--tint: #0a7cff"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+                <div><b>Any date</b><p>Report any shift, not only the last 7 days.</p></div>
+            </li>
+            <li>
+                <span class="news-icon" style="--tint: #8e5cf7"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span>
+                <div><b>Engineer picker</b><p>Tap a field and choose a name. Fields start empty each time.</p></div>
+            </li>
+            <li>
+                <span class="news-icon" style="--tint: #ff9500"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></span>
+                <div><b>Edit the engineer list</b><p>Add or remove names with Edit list. Every PC gets the change.</p></div>
+            </li>
+            <li>
+                <span class="news-icon" style="--tint: #25b35a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-3.7A8.5 8.5 0 1 1 20 11.5z"/></svg></span>
+                <div><b>Send on WhatsApp</b><p>One click opens WhatsApp Web with the report ready to send.</p></div>
+            </li>
+            <li>
+                <span class="news-icon" style="--tint: #ff2d76"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.7z"/></svg></span>
+                <div><b>New look</b><p>Cleaner and bigger, in light or dark mode like your PC.</p></div>
+            </li>
+        </ul>
+        <button type="button" id="announceOk" class="btn-primary" disabled>OK</button>
+    </div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.23/dayjs.min.js"></script>
 <script src="script.js"></script>
 

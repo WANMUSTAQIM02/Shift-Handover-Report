@@ -84,6 +84,39 @@ document.addEventListener('DOMContentLoaded', () => {
         show.classList.add('view-enter');
     }
 
+    // ---- What's new: once in each browser per announcement; OK unlocks after 5 seconds ----
+    // For the next update, change ANNOUNCEMENT and the list in index.html: everyone sees it once more.
+    const ANNOUNCEMENT = '2026-12-31';
+    const ANNOUNCE_KEY = 'shiftHandover.announcementSeen';
+    const ANNOUNCE_WAIT = 5;
+    const announce = $('announce');
+    const announceOk = $('announceOk');
+    let announcementSeen = null;
+    try { announcementSeen = localStorage.getItem(ANNOUNCE_KEY); } catch (err) {}
+    if (announcementSeen !== ANNOUNCEMENT) {
+        const ready = () => !announceOk.disabled;
+        let left = ANNOUNCE_WAIT;
+        const tick = () => {
+            if (left > 0) {
+                announceOk.textContent = `OK (${left--})`;
+                setTimeout(tick, 1000);
+            } else {
+                announceOk.disabled = false;
+                announceOk.textContent = 'OK, start handover';
+                announceOk.focus();
+            }
+        };
+        // Until OK unlocks, Esc does nothing (and a click outside never closes this one)
+        announce.addEventListener('keydown', e => { if (e.key === 'Escape' && !ready()) e.preventDefault(); });
+        announce.addEventListener('cancel', e => { if (!ready()) e.preventDefault(); });
+        announce.addEventListener('close', () => {
+            if (ready()) { try { localStorage.setItem(ANNOUNCE_KEY, ANNOUNCEMENT); } catch (err) {} }
+        });
+        announceOk.addEventListener('click', () => announce.close());
+        announce.showModal();
+        tick();
+    }
+
     // ---- Tickets from ManageEngine, pulled by the helper on this PC (helper/start.ps1) ----
     // The helper serves this page itself, or the web app reaches it once this browser is linked
     // by opening the app with ?helper=<port> (the desktop shortcut does this); ?helper=off unlinks.
