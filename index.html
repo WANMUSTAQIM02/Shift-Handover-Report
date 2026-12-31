@@ -3,150 +3,176 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shift Handover Report</title>
-    <link class="image-icon" rel="icon" type="image/svg+xml" href="favicon.svg">
+    <title>Nexus 3D Handover</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
-    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/styles/choices.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/scripts/choices.min.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<canvas id="bg-canvas"></canvas>
+<!-- Lantai Grid 3D Bergerak -->
+<div class="cyber-grid-wrap">
+    <div class="cyber-grid"></div>
+</div>
 
-<div class="bg-orb orb-1"></div>
-<div class="bg-orb orb-2"></div>
-<div class="bg-orb orb-3"></div>
-
-<div class="container min-vh-100 d-flex align-items-center position-relative z-1 py-5">
-    <div class="row w-100 align-items-center justify-content-between g-5">
+<div class="container min-vh-100 d-flex align-items-center justify-content-center position-relative z-1 py-4">
+    
+    <!-- 3D Scene Wrapper -->
+    <div class="scene-3d w-100" style="max-width: 1200px;">
         
-        <div class="col-lg-5 text-center text-lg-start pe-lg-4 z-2">
-            <img src="favicon.svg" alt="Shift Handover Logo" class="mb-4 logo-3d" style="width: 90px; height: 90px;">
-            <h1 class="fw-bold text-white mb-3 display-4 text-glitch" data-text="Shift Handover">Shift Handover</h1>
-            <p class="text-muted-aesthetic fs-5 mb-4">Automated Tactical Log Matrix.</p>
-            
-            <div class="d-none d-lg-block mt-5 pt-4 border-top border-secondary border-opacity-25">
-                <div class="d-flex align-items-center gap-3 text-muted-aesthetic small mb-3">
-                    <div class="p-2 rounded-circle bg-success bg-opacity-10 text-success-aesthetic shadow-neon-green">
-                        <i class="fa-solid fa-shield-halved"></i>
-                    </div>
-                    <span class="fw-medium text-white tracking-wider text-uppercase" style="font-size: 0.75rem;">Local Env Processing</span>
-                </div>
-                <div class="d-flex align-items-center gap-3 text-muted-aesthetic small">
-                    <div class="p-2 rounded-circle bg-primary bg-opacity-10 text-primary-aesthetic shadow-neon-blue">
-                        <i class="fa-solid fa-bolt"></i>
-                    </div>
-                    <span class="fw-medium text-white tracking-wider text-uppercase" style="font-size: 0.75rem;">Zero-Delay Execution</span>
-                </div>
-            </div>
-        </div>
+        <!-- Global Alert -->
+        <div id="alertBox" class="holo-alert d-none z-3 pop-out-high"></div>
 
-        <div class="col-lg-6 position-relative z-3" id="mainRow">
-            
-            <!-- KEMASKINI PENTING: Global Tactical Alert Box (Nampak di kedua-dua skrin) -->
-            <div id="alertBox" class="d-none"></div>
-            
-            <div class="view-panel" id="configColumn">
-                <div class="card cyber-card border-0 input-card-height" data-tilt data-tilt-max="3" data-tilt-speed="400" data-tilt-perspective="1000">
-                    <div class="card-body p-4 p-md-5 z-1">
-                        <h6 class="text-uppercase fw-bold text-primary-aesthetic mb-4 border-bottom border-secondary border-opacity-25 pb-3">
-                            <i class="fa-solid fa-crosshairs me-2 fa-spin-pulse"></i> Matrix Config
-                        </h6>
+        <!-- Kad Hologram Utama yang menyokong Parallax 3D -->
+        <div class="nexus-card w-100" id="nexusCard" data-tilt data-tilt-max="4" data-tilt-speed="400" data-tilt-perspective="1500">
+            <div class="card-inner w-100">
+
+                <!-- VIEW 1: MATRIX CONFIGURATION -->
+                <div id="configColumn" class="view-panel active-view">
+                    <div class="row g-0 h-100">
                         
-                        <form id="reportForm" novalidate>
-                            <div class="mb-3">
-                                <label class="form-label text-white small fw-semibold tracking-wider text-uppercase" style="font-size:0.7rem;">Report Date</label>
-                                <input type="date" id="reportDate" class="form-control glass-input">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label text-white small fw-semibold tracking-wider text-uppercase" style="font-size:0.7rem;">Shift Timeline</label>
-                                <select id="shiftSelect" class="form-select glass-input">
-                                    <option value="AM"> Morning (07:00 AM - 06:59 PM)</option>
-                                    <option value="PM"> Night (07:00 PM - 06:59 AM)</option>
-                                </select>
-                            </div>
-                            <div class="row mb-3">
-                                <label class="form-label text-white small fw-semibold tracking-wider text-uppercase" style="font-size:0.7rem;">Duty Engineers</label>
-                                <div class="col-6">
-                                    <select id="eng1" class="form-select glass-input">
-                                        <option value="" disabled selected>Select...</option>
-                                    </select>
+                        <!-- Panel Kiri: 3D Branding -->
+                        <div class="col-lg-4 p-5 d-flex flex-column justify-content-center border-end border-cyan-dim position-relative z-1">
+                            <div class="side-panel-3d text-center text-lg-start">
+                                <div class="holo-ring mb-4 pop-out-high">
+                                    <i class="fa-solid fa-cube fa-spin-pulse"></i>
                                 </div>
-                                <div class="col-6">
-                                    <select id="eng2" class="form-select glass-input">
-                                        <option value="" disabled selected>Select...</option>
-                                    </select>
+                                <h1 class="font-orbitron text-cyan text-glow pop-out-max mb-2">NEXUS<br>3D</h1>
+                                <p class="text-light tracking-widest small mb-4 pop-out-mid">HOLOGRAPHIC HANDOVER</p>
+                                <div class="scan-line-box pop-out-mid p-3 d-inline-block">
+                                    <small class="text-cyan tracking-widest"><i class="fa-solid fa-satellite-dish me-2"></i> SYSTEM ONLINE</small>
+                                </div>
+                                <div class="mt-3 pop-out-mid">
+                                    <button type="button" class="btn btn-holo-action btn-sm px-3 py-2" data-bs-toggle="modal" data-bs-target="#meModal">
+                                        <i class="fa-solid fa-link me-2"></i> ME DIRECT LINK
+                                    </button>
                                 </div>
                             </div>
-                            <div class="row mb-3">
-                                <label class="form-label text-white small fw-semibold tracking-wider text-uppercase" style="font-size:0.7rem;">Next Shift Handover</label>
-                                <div class="col-6">
-                                    <select id="nextEng1" class="form-select glass-input">
-                                        <option value="" disabled selected>Select...</option>
-                                    </select>
-                                </div>
-                                <div class="col-6">
-                                    <select id="nextEng2" class="form-select glass-input">
-                                        <option value="" disabled selected>Select...</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="mb-4">
-                                <label class="form-label text-white small fw-semibold tracking-wider text-uppercase" style="font-size:0.7rem;">ManageEngine Export (.xls)</label>
-                                <label for="excelFile" class="file-drop-area w-100 d-flex flex-column align-items-center justify-content-center py-4 text-center cursor-pointer">
-                                    <i class="fa-solid fa-cloud-arrow-up text-primary-aesthetic mb-2 fs-3 icon-pulse"></i>
-                                    <span class="small text-muted-aesthetic fw-semibold">Click to upload Log Data</span>
-                                    <input type="file" id="excelFile" class="d-none" accept=".xlsx, .xls">
-                                    <div id="fileNameDisplay" class="small text-success-aesthetic mt-2 fw-medium d-none"></div>
-                                </label>
-                            </div>
-                            <button type="submit" id="generateBtn" class="btn btn-aesthetic w-100 py-3 fw-bold text-uppercase tracking-wider">
-                                Execute Report <i class="fa-solid fa-satellite-dish ms-2 fa-spin"></i>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-
-            <div class="view-panel d-none" id="terminalColumn">
-                <div class="card cyber-card border-0 input-card-height d-flex flex-column" data-tilt data-tilt-max="2" data-tilt-speed="400">
-                    <div class="terminal-bar d-flex align-items-center justify-content-between px-4 py-3 border-bottom border-opacity-25 border-secondary z-1">
-                        <div class="d-flex gap-2 mac-buttons-wrapper" id="backBtn" title="Back to Configuration">
-                            <span class="dot-mac dot-red"></span>
-                            <span class="dot-mac dot-yellow"></span>
-                            <span class="dot-mac dot-green"></span>
                         </div>
-                        <span class="text-uppercase small tracking-wider text-primary-aesthetic fw-bold" style="font-size: 11px;">System Output Terminal</span>
-                        <button id="copyBtn" class="btn btn-glass-success btn-sm px-4 py-1.5 fw-semibold rounded-pill" disabled>
-                            <i class="fa-regular fa-copy me-1"></i> Copy
-                        </button>
-                    </div>
-                    <div class="card-body p-4 d-flex flex-column flex-grow-1 pt-3 overflow-hidden z-1">
-                        <!-- Kotak alert lama di dalam ini telah dibuang supaya tak bertindih -->
-                        <textarea id="outputText" class="form-control glass-textarea flex-grow-1" readonly placeholder="Awaiting execution..."></textarea>
+
+                        <!-- Panel Kanan: Form Data -->
+                        <div class="col-lg-8 p-4 p-lg-5">
+                            <form id="reportForm" novalidate class="form-panel-3d h-100 d-flex flex-column justify-content-center">
+                                <div class="row g-4 mb-4">
+                                    <div class="col-md-6 pop-out-mid">
+                                        <label class="holo-label">Report Date</label>
+                                        <input type="date" id="reportDate" class="form-control holo-input">
+                                    </div>
+                                    <div class="col-md-6 pop-out-mid">
+                                        <label class="holo-label">Shift Timeline</label>
+                                        <select id="shiftSelect" class="form-select holo-input">
+                                            <option value="AM">Morning (07:00 AM - 06:59 PM)</option>
+                                            <option value="PM">Night (07:00 PM - 06:59 AM)</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="col-md-6 pop-out-mid">
+                                        <label class="holo-label">Duty Engineer 1</label>
+                                        <select id="eng1" class="form-select holo-input"><option value="" disabled selected>Select...</option></select>
+                                    </div>
+                                    <div class="col-md-6 pop-out-mid">
+                                        <label class="holo-label">Duty Engineer 2</label>
+                                        <select id="eng2" class="form-select holo-input"><option value="" disabled selected>Select...</option></select>
+                                    </div>
+
+                                    <div class="col-md-6 pop-out-mid">
+                                        <label class="holo-label">Next Shift Eng 1</label>
+                                        <select id="nextEng1" class="form-select holo-input"><option value="" disabled selected>Select...</option></select>
+                                    </div>
+                                    <div class="col-md-6 pop-out-mid">
+                                        <label class="holo-label">Next Shift Eng 2</label>
+                                        <select id="nextEng2" class="form-select holo-input"><option value="" disabled selected>Select...</option></select>
+                                    </div>
+                                </div>
+
+                                <div class="row align-items-center mt-auto pop-out-high">
+                                    <div class="col-md-7 mb-3 mb-md-0">
+                                        <label for="excelFile" class="holo-dropzone w-100 d-flex align-items-center p-3 cursor-pointer">
+                                            <i class="fa-solid fa-file-excel text-cyan fs-3 me-3 holo-float"></i>
+                                            <div class="text-start">
+                                                <span class="d-block text-white fw-bold tracking-wide" style="font-size:0.9rem;">MOUNT MANAGEENGINE (.XLS)</span>
+                                                <span id="fileNameDisplay" class="d-block text-cyan small mt-1">Awaiting data injection...</span>
+                                            </div>
+                                            <input type="file" id="excelFile" class="d-none" accept=".xlsx, .xls">
+                                        </label>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <button type="submit" id="generateBtn" class="btn btn-holo-3d w-100 py-3 h-100">
+                                            <i class="fa-solid fa-bolt me-2"></i> INITIATE MATRIX
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
                     </div>
                 </div>
-            </div>
 
+                <!-- VIEW 2: TERMINAL OUTPUT -->
+                <div id="terminalColumn" class="view-panel d-none h-100 p-4 p-lg-5">
+                    <div class="d-flex flex-column h-100 form-panel-3d">
+                        <div class="d-flex justify-content-between align-items-center mb-4 pop-out-high">
+                            <button id="backBtn" class="btn btn-holo-outline btn-sm px-4 py-2">
+                                <i class="fa-solid fa-arrow-left me-2"></i> ABORT
+                            </button>
+                            <h5 class="font-orbitron text-cyan mb-0 tracking-widest text-glow">TERMINAL_OUTPUT</h5>
+                            <button id="copyBtn" class="btn btn-holo-action btn-sm px-4 py-2" disabled>
+                                <i class="fa-regular fa-copy me-2"></i> COPY
+                            </button>
+                        </div>
+                        <div class="flex-grow-1 pop-out-mid position-relative">
+                            <textarea id="outputText" class="form-control holo-textarea w-100 h-100" readonly placeholder="Waiting for operation..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
         </div>
     </div>
 </div>
 
+<!-- ME Direct Link: install the bookmark that pulls tickets straight from ManageEngine -->
+<div class="modal fade" id="meModal" tabindex="-1" aria-labelledby="meModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content holo-modal">
+            <div class="modal-header border-cyan-dim">
+                <h5 class="modal-title font-orbitron text-cyan tracking-wide" id="meModalTitle"><i class="fa-solid fa-link me-2"></i> ME DIRECT LINK</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-light">Pull tickets straight from ManageEngine. No Excel export needed.</p>
+                <div class="text-center my-4">
+                    <a id="meBookmarklet" class="btn btn-holo-3d px-4 py-2" href="#" draggable="true">ME → HANDOVER</a>
+                    <p id="meDragHint" class="text-warning small mt-2 mb-0 d-none">Don't click it here: drag it to the favorites bar.</p>
+                </div>
+                <ol class="small text-light ps-3">
+                    <li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> to show the favorites bar.</li>
+                    <li><b>Drag</b> the button above onto the favorites bar.</li>
+                    <li>Open ManageEngine and log in.</li>
+                    <li>Click the <b>ME → HANDOVER</b> bookmark there. This page opens with the last 7 days of tickets loaded.</li>
+                </ol>
+                <p class="small text-secondary mb-2">Drag not working? Copy the code, right-click the favorites bar, choose <b>Add page</b>, and paste the code as the URL.</p>
+                <button type="button" id="copyBookmarkletBtn" class="btn btn-holo-action btn-sm px-3"><i class="fa-regular fa-copy me-2"></i> COPY CODE</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Cursor 3D -->
 <div class="cursor-dot"></div>
 <div class="cursor-ring"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.0/vanilla-tilt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/customParseFormat.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.23/dayjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.23/plugin/customParseFormat.js"></script>
 <script>dayjs.extend(window.dayjs_plugin_customParseFormat)</script>
 <script src="script.js"></script>
 
