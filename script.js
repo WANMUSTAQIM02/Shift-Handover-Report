@@ -84,16 +84,13 @@ document.addEventListener('DOMContentLoaded', () => {
         show.classList.add('view-enter');
     }
 
-    // ---- What's new: once in each browser per announcement; OK unlocks after 5 seconds ----
-    // For the next update, change ANNOUNCEMENT and the list in index.html: everyone sees it once more.
-    const ANNOUNCEMENT = '2026-12-31';
-    const ANNOUNCE_KEY = 'shiftHandover.announcementSeen';
+    // ---- What's new: every time the page opens until ANNOUNCE_UNTIL; OK unlocks after 5 seconds ----
+    // For the next update, change the list in index.html and set a new end date here.
+    const ANNOUNCE_UNTIL = new Date(2027, 0, 10); // 10 days from 31/12/2026: shown up to the end of 9/1/2027 (PC time)
     const ANNOUNCE_WAIT = 5;
     const announce = $('announce');
     const announceOk = $('announceOk');
-    let announcementSeen = null;
-    try { announcementSeen = localStorage.getItem(ANNOUNCE_KEY); } catch (err) {}
-    if (announcementSeen !== ANNOUNCEMENT) {
+    if (Date.now() < ANNOUNCE_UNTIL.getTime()) {
         const ready = () => !announceOk.disabled;
         let left = ANNOUNCE_WAIT;
         const tick = () => {
@@ -109,9 +106,6 @@ document.addEventListener('DOMContentLoaded', () => {
         // Until OK unlocks, Esc does nothing (and a click outside never closes this one)
         announce.addEventListener('keydown', e => { if (e.key === 'Escape' && !ready()) e.preventDefault(); });
         announce.addEventListener('cancel', e => { if (!ready()) e.preventDefault(); });
-        announce.addEventListener('close', () => {
-            if (ready()) { try { localStorage.setItem(ANNOUNCE_KEY, ANNOUNCEMENT); } catch (err) {} }
-        });
         announceOk.addEventListener('click', () => announce.close());
         announce.showModal();
         tick();
