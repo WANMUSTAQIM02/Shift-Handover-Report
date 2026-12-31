@@ -9,15 +9,16 @@
 }
 
 html, body {
-    height: 100vh !important;
-    overflow: hidden !important; 
+    min-height: 100%;
     background-color: var(--bg-dark);
     color: #fff;
     font-family: var(--font-ui);
-    perspective: 1000px;
 }
+/* Scrolls up and down when the window is too small for the card; never sideways.
+   isolation keeps the grid (z-index -2) in front of the body's own background */
+body { overflow-x: hidden; isolation: isolate; }
 
-a, button, input, select, textarea, label, .choices__inner, .choices__item, .holo-dropzone {
+a, button, input, select, textarea, label, .choices__inner, .choices__item, .holo-status {
     cursor: none !important;
 }
 
@@ -56,8 +57,9 @@ a, button, input, select, textarea, label, .choices__inner, .choices__item, .hol
 .nexus-card {
     position: relative;
     /* JANGAN letak overflow:hidden di sini, kalau tak 3D pop-out akan terpotong */
-    transform-style: preserve-3d; 
-    min-height: 650px;
+    transform-style: preserve-3d;
+    /* Fits a short laptop screen; grows with its content when that needs more */
+    min-height: min(650px, calc(100vh - 3rem));
 }
 /* Kaca Background (dibuat menggunakan pseudo-element supaya tak effect elemen pop-out) */
 .nexus-card::before {
@@ -72,10 +74,14 @@ a, button, input, select, textarea, label, .choices__inner, .choices__item, .hol
     transform: translateZ(0px); /* Latar paling belakang */
 }
 .card-inner {
-    position: absolute; inset: 0;
+    /* In the flow (not absolute), so the card grows with its content instead of letting it spill out */
+    position: relative; min-height: inherit;
+    display: flex; flex-direction: column;
     transform-style: preserve-3d; /* Turunkan sifat 3D ke anak */
     z-index: 1;
 }
+/* Each view fills the card: the divider runs full height and the form sits in the middle */
+.view-panel { flex: 1 1 auto; display: flex; flex-direction: column; }
 
 /* Kelas magik untuk membuahkan objek keluar dari skrin */
 .pop-out-mid { transform: translateZ(30px); }
@@ -128,14 +134,17 @@ a, button, input, select, textarea, label, .choices__inner, .choices__item, .hol
     box-shadow: 0 10px 20px rgba(0, 243, 255, 0.1) !important;
 }
 
-/* Date Picker Icon */
-.holo-input::-webkit-calendar-picker-indicator { cursor: none; filter: invert(1) drop-shadow(0 0 5px var(--cyan)); }
+/* Date Picker Icon (color-scheme: dark already draws it light; inverting it made it near black) */
+.holo-input::-webkit-calendar-picker-indicator { cursor: none; filter: drop-shadow(0 0 5px var(--cyan)); }
 
-/* Dropzone */
-.holo-dropzone {
+/* ManageEngine link status (click to pull tickets again) */
+.holo-status {
     background: rgba(0,0,0,0.3); border: 1px dashed var(--cyan-dim); border-radius: 12px; transition: 0.3s;
+    color: inherit; font: inherit;
 }
-.holo-dropzone:hover { border-color: var(--cyan); background: rgba(0,243,255,0.1); box-shadow: 0 0 20px rgba(0,243,255,0.1); }
+.holo-status:hover:not(:disabled) { border-color: var(--cyan); background: rgba(0,243,255,0.1); box-shadow: 0 0 20px rgba(0,243,255,0.1); }
+.holo-status.is-error { border-color: rgba(239, 68, 68, 0.6); }
+.holo-status.is-error i, .holo-status.is-error #meStatusText { color: #ef4444 !important; }
 .holo-float { animation: floatSciFi 3s infinite ease-in-out; }
 @keyframes floatSciFi {
     0%, 100% { transform: translateY(0); text-shadow: 0 0 5px var(--cyan); }
@@ -194,8 +203,10 @@ a, button, input, select, textarea, label, .choices__inner, .choices__item, .hol
     transform: translateZ(30px);
 }
 
-/* Terminal Textarea */
+/* Terminal Textarea: fills the screen area below the buttons, at least 300px tall */
+.terminal-screen { min-height: 300px; }
 .holo-textarea {
+    position: absolute; inset: 0; width: 100%; height: 100%;
     background: rgba(0, 0, 0, 0.7) !important;
     color: var(--cyan) !important;
     border: 1px solid var(--cyan-dim) !important;
@@ -222,13 +233,6 @@ a, button, input, select, textarea, label, .choices__inner, .choices__item, .hol
 .alert-warning { border-color: #f59e0b; color: #f59e0b; text-shadow: 0 0 10px #f59e0b; }
 .alert-success { border-color: var(--cyan); color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
 
-/* ME Direct Link modal */
-.holo-modal {
-    background: rgba(5, 8, 15, 0.96); border: 1px solid var(--cyan-dim); border-radius: 16px;
-    box-shadow: 0 30px 60px rgba(0,0,0,0.8), 0 0 30px rgba(0, 243, 255, 0.08);
-}
-.holo-modal kbd { background: rgba(0, 243, 255, 0.15); color: var(--cyan); }
-
 /* Choices.js Dropdown */
 .choices { margin-bottom: 0; }
 .choices__inner {
@@ -246,7 +250,23 @@ a, button, input, select, textarea, label, .choices__inner, .choices__item, .hol
 .choices__list--dropdown .choices__item--selectable.is-highlighted { background: rgba(0, 243, 255, 0.15) !important; color: #fff !important; text-shadow: 0 0 8px var(--cyan); }
 
 /* 3D Cursor Fix */
-.cursor-dot { 
-    position: fixed; top: 0; left: 0; width: 6px; height: 6px; background: var(--cyan); 
-    border-radius: 50%; pointer-events: none; z-index: 9999; box-shadow: 0 0 10px var(--cyan); 
+.cursor-dot {
+    position: fixed; top: 0; left: 0; width: 6px; height: 6px; background: var(--cyan);
+    border-radius: 50%; pointer-events: none; z-index: 9999; box-shadow: 0 0 10px var(--cyan);
 }
+.cursor-ring {
+    position: fixed; top: 0; left: 0; width: 30px; height: 30px;
+    border: 1px solid var(--cyan); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    box-shadow: 0 0 10px var(--cyan-dim);
+    transition: width 0.2s ease, height 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+.cursor-ring.hovered {
+    width: 45px; height: 45px;
+    background: rgba(0, 243, 255, 0.1);
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.4);
+}
+/* Hidden until the mouse first moves (instead of sitting in the top-left corner); none on touch screens */
+.cursor-dot, .cursor-ring { opacity: 0; }
+body.cursor-ready .cursor-dot, body.cursor-ready .cursor-ring { opacity: 1; }
+@media (hover: none) { .cursor-dot, .cursor-ring { display: none; } }
