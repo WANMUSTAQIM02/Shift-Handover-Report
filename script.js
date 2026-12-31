@@ -411,6 +411,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     backBtn.addEventListener('click', () => showView('config'));
 
+    // WhatsApp Web, already signed in on this PC: it opens with the report typed in and asks which chat
+    // to send it to. The report is copied too, in case WhatsApp asks to sign in first.
+    $('whatsappBtn').addEventListener('click', () => {
+        navigator.clipboard.writeText(outputText.value).catch(() => {});
+        window.open(`https://web.whatsapp.com/send?text=${encodeURIComponent(outputText.value)}`, 'shift-handover-whatsapp');
+        showAlert('Opening WhatsApp Web: choose the chat, then press Send.', 'success');
+    });
+
     copyBtn.addEventListener('click', () => {
         navigator.clipboard.writeText(outputText.value).then(() => {
             copyBtn.innerHTML = COPIED_LABEL;

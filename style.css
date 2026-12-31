@@ -18,6 +18,7 @@
     --ok: #34c759;
     --warn: #ff9f0a;
     --bad: #ff3b30;
+    --whatsapp: #128c4a;
     --blob-1: #5aa8ff;
     --blob-2: #b48cff;
     --blob-3: #ffa58a;
@@ -38,6 +39,7 @@
         --well-edge: rgba(255, 255, 255, 0.1);
         --popover: rgba(30, 33, 46, 0.97);
         --sheet: rgba(30, 33, 48, 0.74);
+        --whatsapp: #25d366;
         --thumb: rgba(255, 255, 255, 0.18);
         --shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
         --blob-1: #1f56d6;
@@ -302,6 +304,8 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 .btn-glass:hover { background: var(--accent-soft); }
 .btn-glass:active { transform: scale(0.97); }
 .btn-tint { color: var(--accent); }
+.btn-whatsapp { color: var(--whatsapp); }
+.btn-whatsapp:hover { background: rgba(37, 211, 102, 0.16); }
 
 /* ---- Report ---- */
 .result-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
@@ -318,7 +322,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 
 .report {
     display: block; height: 340px; padding: 16px 18px; resize: none;
-    font: 13.5px/1.6 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+    font: 14px/1.6 'SF Mono', 'Cascadia Mono', Consolas, monospace;
     scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.45) transparent;
 }
 
@@ -341,6 +345,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 .toast[data-type="success"] .status-dot { background: var(--ok); }
 .toast[data-type="warning"] .status-dot { background: var(--warn); }
 .toast[data-type="danger"] .status-dot { background: var(--bad); }
+
+/* ---- Bigger on computer screens: the card and the sheet grow evenly, text included,
+   as far as the screen height allows (short laptop screens keep the size that fits) ---- */
+@media (min-width: 720px) and (min-height: 700px) {
+    .card, .sheet { zoom: 1.1; }
+    .toast { font-size: 15px; }
+}
+@media (min-width: 720px) and (min-height: 860px) {
+    .card, .sheet { zoom: 1.22; }
+}
 
 /* ---- Small screens ---- */
 @media (max-width: 480px) {
