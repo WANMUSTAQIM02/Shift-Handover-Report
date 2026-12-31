@@ -130,7 +130,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const helperBase = ['127.0.0.1', 'localhost'].includes(location.hostname) ? ''
         : (linkedPort ? `http://127.0.0.1:${linkedPort}/` : null);
     const NOT_LINKED = 'Not linked. Open the Shift Handover shortcut on this PC once.';
-    const HELPER_OFFLINE = 'ME helper not responding. Restart the PC or open the Shift Handover shortcut.';
+    const HELPER_OFFLINE = 'ME helper not answering. This page keeps trying; if it stays offline, open the Shift Handover shortcut.';
+    // After the PC starts, the helper needs about half a minute (and ME may not answer yet): while checks fail,
+    // try again by itself, quietly, every 5 seconds for the first 2 minutes, then every 30 seconds
+    const RETRY_FAST = 5000, RETRY_SLOW = 30000, QUIET_FOR = 120000;
+    let retryTimer = null;
+    let failingSince = 0;
+    let offlineToldAt = 0;
 
     function setStatus(state, text, title) {
         meStatus.dataset.state = state; // busy | ok | error
@@ -138,44 +144,62 @@ document.addEventListener('DOMContentLoaded', () => {
         meStatus.title = title;
     }
 
-    // Tickets created from `start` up to `end` (dayjs), any date; null when that failed (the reason is shown)
-    async function pullTickets(start, end, announce) {
+    // A failed check or pull: keep retrying by itself. Quiet failures only show on the status pill,
+    // until they have lasted 2 minutes (then the reason is shown once).
+    function failed(state, text, title, alertText, quiet) {
+        if (!failingSince) failingSince = Date.now();
+        const longFailing = Date.now() - failingSince >= QUIET_FOR;
+        if (quiet && !longFailing) {
+            setStatus('busy', 'Connecting…', 'Waiting for the helper on this PC and ManageEngine. This page connects by itself.');
+        } else {
+            setStatus(state, text, title);
+            if (!quiet || !offlineToldAt) { showAlert(alertText, 'danger'); offlineToldAt = Date.now(); }
+        }
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => checkMe(true, true), longFailing ? RETRY_SLOW : RETRY_FAST);
+        return null;
+    }
+
+    // Tickets created from `start` up to `end` (dayjs), any date; null when that failed (the reason is shown).
+    // notify: say "ManageEngine connected" on success; quiet: no alert on failure (see failed above)
+    async function pullTickets(start, end, notify, quiet) {
         if (helperBase === null) {
             setStatus('error', 'Not linked', NOT_LINKED);
             showAlert(NOT_LINKED, 'danger');
             return null;
         }
         meStatus.disabled = true;
-        setStatus('busy', 'Syncing…', 'Pulling tickets from ManageEngine');
+        if (!quiet) setStatus('busy', 'Syncing…', 'Pulling tickets from ManageEngine');
         try {
             let payload;
             try {
                 const url = `${helperBase}me/tickets?from=${start.valueOf()}&to=${end.valueOf()}`;
                 payload = await (await fetch(url, { cache: 'no-store' })).json();
             } catch (err) {
-                setStatus('error', 'Helper offline', 'The helper on this PC is not answering. Click to try again.');
-                showAlert(HELPER_OFFLINE, 'danger');
-                return null;
+                return failed('error', 'Helper offline', 'The helper on this PC is not answering. Click to try again.', HELPER_OFFLINE, quiet);
             }
             if (!payload || payload.type !== 'me-tickets' || !Array.isArray(payload.tickets)) {
                 const reason = String((payload && payload.message) || 'no tickets in the answer');
-                setStatus('error', 'ME error', `${reason} Click to try again.`);
-                showAlert(`ManageEngine error: ${reason}`, 'danger');
-                return null;
+                return failed('error', 'ME error', `${reason} Click to try again.`, `ManageEngine error: ${reason}`, quiet);
             }
+            clearTimeout(retryTimer);
+            failingSince = 0;
+            offlineToldAt = 0;
             const at = dayjs();
             setStatus('ok', `Connected · ${at.format('HH:mm')}`, `ManageEngine answered at ${at.format('DD/MM HH:mm')}. Click to check again.`);
-            if (announce) showAlert('ManageEngine connected', 'success');
+            // No "connected" note while What's new is open (it would cover the popup's title); the pill shows it
+            if (notify && !announce.open) showAlert('ManageEngine connected', 'success');
             return payload;
         } finally {
             meStatus.disabled = false;
         }
     }
 
-    const checkMe = announce => pullTickets(autoStart, autoStart.add(12, 'hour'), announce);
-    meStatus.addEventListener('click', () => checkMe(true));
-    // No "connected" note while What's new is open (it would cover the popup's title); the status pill still shows it
-    checkMe(!$('announce').open);
+    const checkMe = (notify, quiet) => pullTickets(autoStart, autoStart.add(12, 'hour'), notify, quiet);
+    meStatus.addEventListener('click', () => checkMe(true, false));
+    // Coming back to the tab while not connected: try at once (timers are slowed in hidden tabs)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && failingSince) checkMe(true, true); });
+    checkMe(true, true);
 
     // ---- Engineers: picked in a sheet over the blurred page ----
     const [eng1, eng2, nextEng1, nextEng2] = ['eng1', 'eng2', 'nextEng1', 'nextEng2'].map($);
@@ -368,7 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Pull this shift now, so the report has ME's latest statuses
         generateBtn.disabled = true;
         generateBtn.innerHTML = '<span class="spinner"></span> Generating…';
-        const data = await pullTickets(shiftStart, shiftEnd, false);
+        const data = await pullTickets(shiftStart, shiftEnd, false, false);
         generateBtn.disabled = false;
         generateBtn.innerHTML = GENERATE_LABEL;
         if (!data) return;
