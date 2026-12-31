@@ -263,6 +263,11 @@ input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity
 .news b { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
 .news p { margin: 2px 0 0; font-size: 13.5px; color: var(--text-2); }
 #announceOk { margin-top: 0; font-variant-numeric: tabular-nums; }
+@media (max-height: 700px) { /* short laptop screens: keep the whole list in view */
+    .news { gap: 11px; margin-bottom: 16px; }
+    .news-icon { width: 34px; height: 34px; border-radius: 10px; }
+    .news p { font-size: 13px; line-height: 1.35; }
+}
 
 /* Editing the list */
 .edit-list {

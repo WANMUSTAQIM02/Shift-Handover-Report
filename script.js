@@ -174,7 +174,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const checkMe = announce => pullTickets(autoStart, autoStart.add(12, 'hour'), announce);
     meStatus.addEventListener('click', () => checkMe(true));
-    checkMe(true);
+    // No "connected" note while What's new is open (it would cover the popup's title); the status pill still shows it
+    checkMe(!$('announce').open);
 
     // ---- Engineers: picked in a sheet over the blurred page ----
     const [eng1, eng2, nextEng1, nextEng2] = ['eng1', 'eng2', 'nextEng1', 'nextEng2'].map($);
